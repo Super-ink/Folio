@@ -4,7 +4,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 
-/** C++ 刷题台入口。 */
+/** Folio 纸灯入口。 */
 public final class CppWorkbench {
     private CppWorkbench() {
     }
@@ -24,7 +24,7 @@ public final class CppWorkbench {
                 try {
                     JOptionPane.showMessageDialog(null,
                             "程序启动失败：\n" + error.getMessage(),
-                            "C++ 刷题台", JOptionPane.ERROR_MESSAGE);
+                            "Folio 纸灯", JOptionPane.ERROR_MESSAGE);
                 } catch (Throwable ignored) {
                 }
             }

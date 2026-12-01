@@ -19,7 +19,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-jar --create --file "CppWorkbench.jar" --main-class CppWorkbench -C "build\classes" .
+jar --create --file "Folio.jar" --main-class CppWorkbench -C "build\classes" .
 if errorlevel 1 (
     echo.
     echo [ERROR] Packaging failed.
@@ -27,4 +27,4 @@ if errorlevel 1 (
 )
 
 echo.
-echo Build OK: CppWorkbench.jar
+echo Build OK: Folio.jar

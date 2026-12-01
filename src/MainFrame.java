@@ -108,7 +108,7 @@ final class MainFrame extends JFrame {
         Workspace.Data data = workspace.load();
         this.referenceLocked = data.referenceLocked;
 
-        setTitle("C++ 刷题台");
+        setTitle("Folio 纸灯");
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 680));
         setSize(1440, 880);
@@ -392,11 +392,11 @@ final class MainFrame extends JFrame {
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new javax.swing.BoxLayout(titles, javax.swing.BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("C++ 刷题台");
+        JLabel title = new JLabel("Folio");
         title.setFont(Theme.ui(Font.BOLD, 14));
         title.setForeground(Theme.TEXT);
         title.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel subtitle = new JLabel("参考 · 编写 · 自动运行");
+        JLabel subtitle = new JLabel("纸灯 · 参考 · 编写 · 自动运行");
         subtitle.setFont(Theme.ui(Font.PLAIN, 10));
         subtitle.setForeground(Theme.FAINT);
         subtitle.setAlignmentX(LEFT_ALIGNMENT);

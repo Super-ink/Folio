@@ -1,5 +1,7 @@
 # 构建产物
 /build/
+/Folio.jar
+/Folio.jar.pending
 /CppWorkbench.jar
 /CppWorkbench.jar.pending
 

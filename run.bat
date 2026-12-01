@@ -3,10 +3,10 @@ setlocal
 cd /d "%~dp0"
 
 rem Apply a prepared update. The running app holds the old jar open on Windows.
-if exist "%~dp0CppWorkbench.jar.pending" (
-    move /y "%~dp0CppWorkbench.jar.pending" "%~dp0CppWorkbench.jar" >nul 2>nul
-    if exist "%~dp0CppWorkbench.jar.pending" (
-        echo [ERROR] CppWorkbench is still running.
+if exist "%~dp0Folio.jar.pending" (
+    move /y "%~dp0Folio.jar.pending" "%~dp0Folio.jar" >nul 2>nul
+    if exist "%~dp0Folio.jar.pending" (
+        echo [ERROR] Folio is still running.
         echo Close the app, then run this file again.
         pause
         exit /b 1
@@ -20,14 +20,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "CppWorkbench.jar" (
+if not exist "Folio.jar" (
     call "%~dp0build.bat"
-    if not exist "CppWorkbench.jar" (
+    if not exist "Folio.jar" (
         echo.
-        echo [ERROR] CppWorkbench.jar is missing. Run build.bat first.
+        echo [ERROR] Folio.jar is missing. Run build.bat first.
         pause
         exit /b 1
     )
 )
 
-start "" javaw -Dsun.java2d.d3d=false -Dsun.java2d.opengl=false -jar "%~dp0CppWorkbench.jar"
+start "" javaw -Dsun.java2d.d3d=false -Dsun.java2d.opengl=false -jar "%~dp0Folio.jar"
