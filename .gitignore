@@ -1,0 +1,14 @@
+# 构建产物
+/build/
+/CppWorkbench.jar
+/CppWorkbench.jar.pending
+
+# 便携版产物
+/dist/
+
+# 程序运行数据（首次运行自动创建，含用户做题内容）
+/data/
+
+# 日志与崩溃转储
+*.log
+hs_err_pid*.log
