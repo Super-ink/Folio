@@ -1,4 +1,4 @@
-# Folio 纸灯（原 CppWorkbench）
+# Folio 纸（原 CppWorkbench）
 
 一款刷题特化的 IDE，围绕刷题需要 **模板、编程、运行、调试、样例** 进行设计。
 

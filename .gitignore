@@ -1,16 +1,39 @@
 # 构建产物
 /build/
-/Folio.jar
-/Folio.jar.pending
-/CppWorkbench.jar
-/CppWorkbench.jar.pending
-
-# 便携版产物
 /dist/
+/*.jar
+/*.jar.pending
+/out/
+/bin/
+*.class
 
 # 程序运行数据（首次运行自动创建，含用户做题内容）
 /data/
 
 # 日志与崩溃转储
 *.log
-hs_err_pid*.log
+hs_err_pid*
+replay_pid*
+
+# 设计稿与临时参考图
+/design/
+
+# 临时文件与截图
+/屏幕截图*.png
+/Screenshot*.png
+/*.tmp
+/*.bak
+/*.orig
+
+# 编辑器 / IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store

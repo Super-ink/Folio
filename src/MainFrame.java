@@ -108,7 +108,7 @@ final class MainFrame extends JFrame {
         Workspace.Data data = workspace.load();
         this.referenceLocked = data.referenceLocked;
 
-        setTitle("Folio 纸灯");
+        setTitle("Folio 纸");
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 680));
         setSize(1440, 880);
@@ -396,7 +396,7 @@ final class MainFrame extends JFrame {
         title.setFont(Theme.ui(Font.BOLD, 14));
         title.setForeground(Theme.TEXT);
         title.setAlignmentX(LEFT_ALIGNMENT);
-        JLabel subtitle = new JLabel("纸灯 · 参考 · 编写 · 自动运行");
+        JLabel subtitle = new JLabel("纸 · 参考 · 编写 · 自动运行");
         subtitle.setFont(Theme.ui(Font.PLAIN, 10));
         subtitle.setForeground(Theme.FAINT);
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
