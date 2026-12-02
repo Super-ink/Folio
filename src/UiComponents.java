@@ -8,17 +8,15 @@ import javax.swing.JSplitPane;
 import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 import javax.swing.border.Border;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.MatteBorder;
 import javax.swing.plaf.basic.BasicSplitPaneDivider;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -33,6 +31,10 @@ final class UiComponents {
     private UiComponents() {
     }
 
+    /** 卡片圆角，编辑区内嵌圆角比它小一号。 */
+    private static final int ARC = 12;
+    private static final int INNER_ARC = 9;
+
     /** 圆角深色卡片。 */
     static final class Card extends JPanel {
         Card(LayoutManager layout) {
@@ -46,10 +48,7 @@ final class UiComponents {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(Theme.CARD);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-            g2.setColor(Theme.BORDER);
-            g2.setStroke(new BasicStroke(1f));
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
             g2.dispose();
         }
     }
@@ -144,8 +143,13 @@ final class UiComponents {
         }
     }
 
-    /** 样例标签按钮。 */
+    /**
+     * 标签按钮。默认是「下划线」样式：选中只留一条强调色线，不做成方块按钮；
+     * chip() 换成胶囊样式，给样例编号用。
+     */
     static final class Tab extends JToggleButton {
+        private boolean chip;
+
         Tab(String text) {
             super(text);
             setOpaque(false);
@@ -156,32 +160,56 @@ final class UiComponents {
             setFont(Theme.ui(Font.PLAIN, 12));
             setForeground(Theme.MUTED);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setBorder(new EmptyBorder(5, 11, 5, 11));
+            setBorder(new EmptyBorder(5, 11, 6, 11));
+        }
+
+        Tab chip() {
+            chip = true;
+            setBorder(new EmptyBorder(4, 10, 4, 10));
+            return this;
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            if (isSelected()) {
-                g2.setColor(Theme.ACCENT_DARK);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
-                g2.setColor(Theme.alpha(Theme.ACCENT, 95));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
-                setForeground(Theme.ACCENT_TEXT);
-            } else if (getModel().isRollover()) {
-                g2.setColor(Theme.HOVER);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
-                setForeground(Theme.TEXT_SOFT);
+            boolean selected = isSelected();
+            boolean rollover = getModel().isRollover();
+            int width = getWidth();
+            int height = getHeight();
+
+            if (chip) {
+                if (selected) {
+                    g2.setColor(Theme.ACCENT_DARK);
+                    g2.fillRoundRect(0, 0, width, height, 6, 6);
+                    setForeground(Theme.ACCENT_TEXT);
+                } else if (rollover) {
+                    g2.setColor(Theme.HOVER);
+                    g2.fillRoundRect(0, 0, width, height, 6, 6);
+                    setForeground(Theme.TEXT_SOFT);
+                } else {
+                    setForeground(Theme.MUTED);
+                }
             } else {
-                setForeground(Theme.MUTED);
+                if (rollover && !selected) {
+                    g2.setColor(Theme.alpha(Theme.HOVER, 165));
+                    g2.fillRoundRect(1, 1, width - 2, height - 2, 6, 6);
+                }
+                setForeground(selected ? Theme.TEXT : rollover ? Theme.TEXT_SOFT : Theme.MUTED);
             }
             g2.dispose();
             super.paintComponent(g);
+
+            if (!chip && selected) {
+                Graphics2D line = (Graphics2D) g.create();
+                line.setColor(Theme.ACCENT);
+                line.fillRect(0, height - 2, width, 2);
+                line.dispose();
+            }
         }
     }
 
-    /** 小圆点，用于运行状态。 */
+    /** 状态小方块（圆角），闲着是灰的、跑起来才有颜色。 */
     static Icon dot(Color color) {
         int size = 9;
         return new Icon() {
@@ -189,10 +217,10 @@ final class UiComponents {
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.alpha(color, 45));
-                g2.fillOval(x, y, size, size);
+                g2.setColor(Theme.alpha(color, 40));
+                g2.fillRoundRect(x, y, size, size, 4, 4);
                 g2.setColor(color);
-                g2.fillOval(x + 2, y + 2, size - 4, size - 4);
+                g2.fillRoundRect(x + 2, y + 2, size - 4, size - 4, 2, 2);
                 g2.dispose();
             }
 
@@ -219,7 +247,7 @@ final class UiComponents {
     static JPanel header(String title, String subtitle, JComponent... controls) {
         JPanel header = new JPanel(new GridBagLayout());
         header.setOpaque(false);
-        header.setBorder(new EmptyBorder(12, 16, 10, 12));
+        header.setBorder(new EmptyBorder(11, 14, 9, 10));
 
         JPanel titles = new JPanel();
         titles.setOpaque(false);
@@ -270,8 +298,7 @@ final class UiComponents {
     static JPanel subHeader(String title, JComponent... controls) {
         JPanel header = new JPanel(new GridBagLayout());
         header.setOpaque(false);
-        Border line = new MatteBorder(0, 0, 1, 0, Theme.BORDER_SOFT);
-        header.setBorder(new CompoundBorder(line, new EmptyBorder(7, 12, 7, 8)));
+        header.setBorder(new EmptyBorder(6, 10, 6, 8));
 
         JLabel label = new JLabel(title);
         label.setFont(Theme.ui(Font.BOLD, 12));
@@ -343,7 +370,7 @@ final class UiComponents {
                         g2.fillRect(0, 0, getWidth(), getHeight());
                         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                                 RenderingHints.VALUE_ANTIALIAS_ON);
-                        g2.setColor(Theme.BORDER);
+                        g2.setColor(Theme.BORDER_SOFT);
                         if (orientation == JSplitPane.HORIZONTAL_SPLIT) {
                             int x = getWidth() / 2;
                             g2.fillRoundRect(x - 1, getHeight() / 2 - 12, 2, 24, 2, 2);
@@ -358,7 +385,40 @@ final class UiComponents {
                 return divider;
             }
         });
+        // setUI 的 installDefaults 会把 L&F 的 1px SplitPane.border 装回来，这里再清一次。
+        pane.setBorder(null);
         pane.setDividerLocation(0.5);
+    }
+
+    /** 快捷键胶囊 + 说明文字，例如 [Ctrl+Enter] 运行。 */
+    static JPanel shortcut(String keys, String action) {
+        JPanel panel = transparentPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        panel.add(kbd(keys));
+        panel.add(label(action, Theme.ui(Font.PLAIN, 11), Theme.FAINT));
+        return panel;
+    }
+
+    /** 键帽样式的小胶囊。 */
+    static JLabel kbd(String text) {
+        JLabel key = new JLabel(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Theme.alpha(Color.WHITE, 9));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+                g2.setColor(Theme.BORDER_SOFT);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        key.setOpaque(false);
+        key.setFont(Theme.ui(Font.PLAIN, 10));
+        key.setForeground(Theme.MUTED);
+        key.setBorder(new EmptyBorder(2, 6, 2, 6));
+        return key;
     }
 
     static JLabel centeredLabel(String text) {
@@ -376,8 +436,44 @@ final class UiComponents {
 
     static JPanel cardBody(JComponent content) {
         JPanel body = transparentPanel(new BorderLayout());
-        body.setBorder(new EmptyBorder(0, 12, 12, 12));
-        body.add(content, BorderLayout.CENTER);
+        body.setBorder(new EmptyBorder(0, 10, 10, 10));
+        body.add(new RoundedClip(content, Theme.EDITOR_BG, INNER_ARC), BorderLayout.CENTER);
         return body;
+    }
+
+    /** 把编辑区裁成圆角，避免方块直角顶破卡片的圆角。 */
+    private static final class RoundedClip extends JPanel {
+        private final Color fill;
+        private final int arc;
+
+        RoundedClip(JComponent content, Color fill, int arc) {
+            super(new BorderLayout());
+            this.fill = fill;
+            this.arc = arc;
+            setOpaque(false);
+            setBorder(new EmptyBorder(1, 1, 1, 1));
+            add(content, BorderLayout.CENTER);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(fill);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
+            g2.dispose();
+        }
+
+        @Override
+        protected void paintChildren(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setClip(new java.awt.geom.RoundRectangle2D.Float(
+                    0, 0, getWidth(), getHeight(), arc, arc));
+            super.paintChildren(g2);
+            g2.dispose();
+        }
     }
 }

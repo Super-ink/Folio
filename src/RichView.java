@@ -8,6 +8,11 @@ import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.RenderingHints;
 
 /** 只读的富文本输出区，用来给调试日志和程序输出上色。 */
 final class RichView extends JTextPane {
@@ -17,6 +22,7 @@ final class RichView extends JTextPane {
     private static final int BOTTOM_TOLERANCE = 4;
 
     private final StyledDocument doc;
+    private String emptyHint;
 
     RichView() {
         setEditable(false);
@@ -95,6 +101,43 @@ final class RichView extends JTextPane {
                 setCaretPosition(doc.getLength());
             }
         } catch (BadLocationException ignored) {
+        }
+    }
+
+    /** 空内容时显示的居中提示语；有内容就不画。 */
+    void setEmptyHint(String hint) {
+        emptyHint = hint;
+        revalidate();
+        repaint();
+    }
+
+    @Override
+    public boolean getScrollableTracksViewportHeight() {
+        // 空的时候撑满视口，提示语才能真的居中；有内容后回到正常高度。
+        return doc.getLength() == 0 || super.getScrollableTracksViewportHeight();
+    }
+
+    @Override
+    protected void paintChildren(Graphics g) {
+        super.paintChildren(g);
+        if (emptyHint == null || doc.getLength() != 0) {
+            return;
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setFont(Theme.ui(Font.PLAIN, 12));
+            FontMetrics fm = g2.getFontMetrics();
+            Insets insets = getInsets();
+            int availableWidth = Math.max(0, getWidth() - insets.left - insets.right);
+            int availableHeight = Math.max(0, getHeight() - insets.top - insets.bottom);
+            int x = insets.left + Math.max(0, (availableWidth - fm.stringWidth(emptyHint)) / 2);
+            int y = insets.top + Math.max(0, (availableHeight - fm.getHeight()) / 2) + fm.getAscent();
+            g2.setColor(Theme.alpha(Theme.MUTED, 205));
+            g2.drawString(emptyHint, x, y);
+        } finally {
+            g2.dispose();
         }
     }
 

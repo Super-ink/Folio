@@ -1,0 +1,5 @@
+Sarasa Mono SC (更纱黑体)
+版权归原作者 be5invis 所有，使用 SIL Open Font License 1.1 授权，
+允许随本程序一起分发。完整协议见 https://github.com/be5invis/Sarasa-Gothic
+
+本目录只放程序运行时需要的字重，不要塞进其它文件。

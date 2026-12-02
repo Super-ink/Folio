@@ -145,7 +145,7 @@ final class SamplePanel extends JPanel {
         tabGroup = new javax.swing.ButtonGroup();
         for (int i = 0; i < samples.size(); i++) {
             final int index = i;
-            UiComponents.Tab tab = new UiComponents.Tab("样例 " + (i + 1));
+            UiComponents.Tab tab = new UiComponents.Tab("样例 " + (i + 1)).chip();
             tab.setSelected(i == currentIndex);
             tab.addActionListener(e -> select(index, true));
             tabGroup.add(tab);

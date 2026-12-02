@@ -10,7 +10,9 @@ import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -56,9 +58,11 @@ final class CppSyntaxHighlighter {
     private static final AttributeSet TYPE_ATTRS = attrs(Theme.SYNTAX_TYPE, false);
     private static final AttributeSet FUNCTION_ATTRS = attrs(Theme.SYNTAX_FUNCTION, false);
     private static final AttributeSet STRING_ATTRS = attrs(Theme.SYNTAX_STRING, false);
-    private static final AttributeSet COMMENT_ATTRS = attrs(Theme.SYNTAX_COMMENT, true);
+    // 注释不用斜体：中文被回退成另外的字体，斜体一斜就歪，且和等宽代码不搭。
+    private static final AttributeSet COMMENT_ATTRS = attrs(Theme.SYNTAX_COMMENT, false);
     private static final AttributeSet NUMBER_ATTRS = attrs(Theme.SYNTAX_NUMBER, false);
     private static final AttributeSet PREPROCESSOR_ATTRS = attrs(Theme.SYNTAX_PREPROCESSOR, false);
+    private static final Map<Style, AttributeSet> CJK_ATTRS = buildCjkAttrs();
 
     private enum Style {
         KEYWORD, TYPE, FUNCTION, STRING, COMMENT, NUMBER, PREPROCESSOR
@@ -115,7 +119,7 @@ final class CppSyntaxHighlighter {
             return;
         }
         List<Span> spans = parse(text);
-        undoGuard.accept(() -> applyStyles(spans));
+        undoGuard.accept(() -> applyStyles(spans, text));
     }
 
     private void schedule() {
@@ -126,16 +130,36 @@ final class CppSyntaxHighlighter {
      * 整篇恢复默认色后再重新上色。
      * 撤销/粘贴可能改变整段文字，只重置旧 token 容易留下错误颜色。
      */
-    private void applyStyles(List<Span> spans) {
+    private void applyStyles(List<Span> spans, String text) {
         int length = document.getLength();
         try {
             document.setCharacterAttributes(0, length, DEFAULT_ATTRS, true);
             for (Span span : spans) {
-                if (span.start >= 0 && span.length > 0
-                        && span.start + span.length <= length) {
-                    document.setCharacterAttributes(span.start, span.length,
-                            attrsFor(span.style), false);
+                int start = span.start;
+                int end = span.start + span.length;
+                if (start < 0 || span.length <= 0 || end > length || end > text.length()) {
+                    continue;
                 }
+                // 等宽字体自带中文字形（内置的 Sarasa）就不用拆；否则中文要单独换家族，
+                // 不然 Consolas 这类字体画不出汉字，只剩方框。
+                if (Theme.monoHandlesCjk()) {
+                    document.setCharacterAttributes(start, span.length,
+                            attrsFor(span.style, false), false);
+                    continue;
+                }
+                int runStart = start;
+                boolean runCjk = isCjk(text.charAt(start));
+                for (int i = start + 1; i < end; i++) {
+                    boolean cjk = isCjk(text.charAt(i));
+                    if (cjk != runCjk) {
+                        document.setCharacterAttributes(runStart, i - runStart,
+                                attrsFor(span.style, runCjk), false);
+                        runStart = i;
+                        runCjk = cjk;
+                    }
+                }
+                document.setCharacterAttributes(runStart, end - runStart,
+                        attrsFor(span.style, runCjk), false);
             }
         } catch (RuntimeException ignored) {
         }
@@ -278,7 +302,10 @@ final class CppSyntaxHighlighter {
         return c == '_' || Character.isLetterOrDigit(c);
     }
 
-    private static AttributeSet attrsFor(Style style) {
+    private static AttributeSet attrsFor(Style style, boolean cjk) {
+        if (cjk) {
+            return CJK_ATTRS.get(style);
+        }
         return switch (style) {
             case KEYWORD -> KEYWORD_ATTRS;
             case TYPE -> TYPE_ATTRS;
@@ -288,6 +315,34 @@ final class CppSyntaxHighlighter {
             case NUMBER -> NUMBER_ATTRS;
             case PREPROCESSOR -> PREPROCESSOR_ATTRS;
         };
+    }
+
+    /** 同一套颜色，但换成带中文字形的家族；中文注释才不会画成方框。 */
+    private static Map<Style, AttributeSet> buildCjkAttrs() {
+        Map<Style, AttributeSet> map = new EnumMap<>(Style.class);
+        for (Style style : Style.values()) {
+            SimpleAttributeSet attrs = new SimpleAttributeSet();
+            StyleConstants.setForeground(attrs, colorOf(style));
+            StyleConstants.setFontFamily(attrs, Theme.cjkFamily());
+            map.put(style, attrs);
+        }
+        return map;
+    }
+
+    private static Color colorOf(Style style) {
+        return switch (style) {
+            case KEYWORD -> Theme.SYNTAX_KEYWORD;
+            case TYPE -> Theme.SYNTAX_TYPE;
+            case FUNCTION -> Theme.SYNTAX_FUNCTION;
+            case STRING -> Theme.SYNTAX_STRING;
+            case COMMENT -> Theme.SYNTAX_COMMENT;
+            case NUMBER -> Theme.SYNTAX_NUMBER;
+            case PREPROCESSOR -> Theme.SYNTAX_PREPROCESSOR;
+        };
+    }
+
+    private static boolean isCjk(char c) {
+        return c >= 0x2E80;
     }
 
     private static AttributeSet attrs(Color color, boolean italic) {

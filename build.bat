@@ -19,6 +19,10 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if exist "assets\fonts" (
+    xcopy "assets\fonts" "build\classes\fonts" /e /i /y >nul
+)
+
 jar --create --file "Folio.jar" --main-class CppWorkbench -C "build\classes" .
 if errorlevel 1 (
     echo.

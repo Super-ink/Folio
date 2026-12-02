@@ -10,10 +10,7 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -238,9 +235,7 @@ final class DebugPanel extends JPanel {
     private JComponent buildHeader() {
         JPanel header = new JPanel(new GridBagLayout());
         header.setOpaque(false);
-        header.setBorder(new CompoundBorder(
-                new MatteBorder(0, 0, 1, 0, Theme.BORDER_SOFT),
-                new EmptyBorder(6, 12, 6, 8)));
+        header.setBorder(new EmptyBorder(6, 12, 6, 8));
 
         JLabel title = UiComponents.label("调试",
                 Theme.ui(Font.BOLD, 12), Theme.TEXT_SOFT);
@@ -364,7 +359,7 @@ final class DebugPanel extends JPanel {
 
     private JScrollPane buildVariableScroll(JTable table) {
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         scroll.getViewport().setBackground(Theme.EDITOR_BG);
         Theme.installScroll(scroll, Theme.EDITOR_BG);
         return scroll;
@@ -406,7 +401,7 @@ final class DebugPanel extends JPanel {
         variableDetail.setText("选中变量查看完整值");
 
         JScrollPane scroll = new JScrollPane(variableDetail);
-        scroll.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         scroll.getViewport().setBackground(Theme.EDITOR_BG);
         scroll.setPreferredSize(new Dimension(0, 62));
         Theme.installScroll(scroll, Theme.EDITOR_BG);
@@ -453,7 +448,7 @@ final class DebugPanel extends JPanel {
         breakpointList.addListSelectionListener(e -> updateBreakpointButtons());
 
         JScrollPane scroll = new JScrollPane(breakpointList);
-        scroll.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         scroll.getViewport().setBackground(Theme.EDITOR_BG);
         Theme.installScroll(scroll, Theme.EDITOR_BG);
 
@@ -487,7 +482,7 @@ final class DebugPanel extends JPanel {
 
     private JScrollPane buildLogScroll() {
         JScrollPane scroll = new JScrollPane(logView);
-        scroll.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         Theme.installScroll(scroll, Theme.EDITOR_BG);
         return scroll;
     }
@@ -502,6 +497,9 @@ final class DebugPanel extends JPanel {
                 breakpointLines.isEmpty() ? "empty" : "list");
         breakpointsTab.setText(breakpointLines.isEmpty()
                 ? "断点" : "断点 " + breakpointLines.size());
+        // 没有断点时图标收敛成灰的，红点只表示"这里确实有断点"。
+        breakpointButton.setIcon(Icons.breakpoint(
+                breakpointLines.isEmpty() ? Theme.MUTED : Theme.RED, 15));
         updateBreakpointButtons();
     }
 
@@ -547,7 +545,7 @@ final class DebugPanel extends JPanel {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setOpaque(true);
         panel.setBackground(Theme.EDITOR_BG);
-        panel.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        panel.setBorder(new EmptyBorder(0, 0, 0, 0));
         panel.add(label);
         return panel;
     }

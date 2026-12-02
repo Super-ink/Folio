@@ -12,10 +12,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.border.MatteBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -123,8 +120,9 @@ final class MainFrame extends JFrame {
         }
         setLocationRelativeTo(null);
 
+        // 强调色偏亮，按钮文字用深色底（窗口底色）对比度才够。
         runButton = new UiComponents.FlatButton(
-                "运行", Icons.play(Color.WHITE, 12), Theme.ACCENT, Color.WHITE);
+                "运行", Icons.play(Theme.BG, 12), Theme.ACCENT, Theme.BG);
         runButton.setFont(Theme.ui(Font.BOLD, 12));
         runButton.setBorder(new EmptyBorder(7, 14, 7, 13));
         runButton.setToolTipText("编译并运行全部样例（Ctrl+Enter）");
@@ -162,7 +160,7 @@ final class MainFrame extends JFrame {
 
         clearSamplesButton = new UiComponents.FlatButton(
                 "清空", null, TRANSPARENT, Theme.MUTED);
-        clearSamplesButton.outline();
+
         clearSamplesButton.setFont(Theme.ui(Font.PLAIN, 11));
         clearSamplesButton.setBorder(new EmptyBorder(5, 9, 5, 9));
         clearSamplesButton.setToolTipText("清空全部样例的输入和预期输出");
@@ -185,7 +183,6 @@ final class MainFrame extends JFrame {
 
         saveAsButton = new UiComponents.FlatButton(
                 "另存为", Icons.download(Theme.MUTED, 14), TRANSPARENT, Theme.MUTED);
-        saveAsButton.outline();
         saveAsButton.setFont(Theme.ui(Font.PLAIN, 11));
         saveAsButton.setBorder(new EmptyBorder(6, 9, 6, 11));
         saveAsButton.setToolTipText("把当前代码另存到其他文件夹（Ctrl+Shift+S）");
@@ -193,7 +190,6 @@ final class MainFrame extends JFrame {
 
         checkButton = new UiComponents.FlatButton(
                 "编译检查", null, TRANSPARENT, Theme.MUTED);
-        checkButton.outline();
         checkButton.setFont(Theme.ui(Font.PLAIN, 11));
         checkButton.setBorder(new EmptyBorder(6, 9, 6, 9));
         checkButton.setToolTipText("检查编译错误，不运行程序");
@@ -201,7 +197,6 @@ final class MainFrame extends JFrame {
 
         formatButton = new UiComponents.FlatButton(
                 "整理格式", null, TRANSPARENT, Theme.MUTED);
-        formatButton.outline();
         formatButton.setFont(Theme.ui(Font.PLAIN, 11));
         formatButton.setBorder(new EmptyBorder(6, 9, 6, 9));
         formatButton.setToolTipText("自动重排缩进和空格，不改变代码内容");
@@ -374,9 +369,7 @@ final class MainFrame extends JFrame {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setOpaque(true);
         bar.setBackground(Theme.BG);
-        bar.setBorder(new CompoundBorder(
-                new MatteBorder(0, 0, 1, 0, Theme.BORDER_SOFT),
-                new EmptyBorder(9, 16, 9, 14)));
+        bar.setBorder(new EmptyBorder(9, 16, 9, 14));
 
         JPanel brand = new JPanel(new GridBagLayout());
         brand.setOpaque(false);
@@ -393,15 +386,15 @@ final class MainFrame extends JFrame {
         titles.setOpaque(false);
         titles.setLayout(new javax.swing.BoxLayout(titles, javax.swing.BoxLayout.Y_AXIS));
         JLabel title = new JLabel("Folio");
-        title.setFont(Theme.ui(Font.BOLD, 14));
+        title.setFont(Theme.ui(Font.BOLD, 15));
         title.setForeground(Theme.TEXT);
         title.setAlignmentX(LEFT_ALIGNMENT);
         JLabel subtitle = new JLabel("纸 · 参考 · 编写 · 自动运行");
         subtitle.setFont(Theme.ui(Font.PLAIN, 10));
-        subtitle.setForeground(Theme.FAINT);
+        subtitle.setForeground(Theme.MUTED);
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
         titles.add(title);
-        titles.add(javax.swing.Box.createVerticalStrut(1));
+        titles.add(javax.swing.Box.createVerticalStrut(2));
         titles.add(subtitle);
 
         GridBagConstraints titleGc = new GridBagConstraints();
@@ -413,17 +406,20 @@ final class MainFrame extends JFrame {
 
         JPanel right = new JPanel(new GridBagLayout());
         right.setOpaque(false);
-        JLabel hint = new JLabel("Ctrl+Enter 运行 · F5 调试");
-        hint.setFont(Theme.ui(Font.PLAIN, 11));
-        hint.setForeground(Theme.FAINT);
         GridBagConstraints hintGc = new GridBagConstraints();
         hintGc.gridx = 0;
         hintGc.gridy = 0;
-        hintGc.insets = new Insets(0, 0, 0, 12);
+        hintGc.insets = new Insets(0, 0, 0, 6);
         hintGc.anchor = GridBagConstraints.CENTER;
-        right.add(hint, hintGc);
+        right.add(UiComponents.shortcut("Ctrl+Enter", "运行"), hintGc);
+        GridBagConstraints hint2Gc = new GridBagConstraints();
+        hint2Gc.gridx = 1;
+        hint2Gc.gridy = 0;
+        hint2Gc.insets = new Insets(0, 0, 0, 12);
+        hint2Gc.anchor = GridBagConstraints.CENTER;
+        right.add(UiComponents.shortcut("F5", "调试"), hint2Gc);
         GridBagConstraints buttonGc = new GridBagConstraints();
-        buttonGc.gridx = 1;
+        buttonGc.gridx = 2;
         buttonGc.gridy = 0;
         buttonGc.anchor = GridBagConstraints.CENTER;
         right.add(dataButton, buttonGc);
@@ -504,7 +500,7 @@ final class MainFrame extends JFrame {
         section.add(header, BorderLayout.NORTH);
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
-        wrapper.setBorder(new EmptyBorder(7, 12, 10, 12));
+        wrapper.setBorder(new EmptyBorder(6, 10, 10, 10));
         wrapper.add(content, BorderLayout.CENTER);
         section.add(wrapper, BorderLayout.CENTER);
         return section;
@@ -512,7 +508,7 @@ final class MainFrame extends JFrame {
 
     private JScrollPane wrapScroll(JComponent view) {
         JScrollPane scroll = new JScrollPane(view);
-        scroll.setBorder(new LineBorder(Theme.BORDER_SOFT, 1));
+        scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
         Theme.installScroll(scroll, Theme.EDITOR_BG);
         return scroll;
     }
@@ -550,7 +546,7 @@ final class MainFrame extends JFrame {
         }
         debugView.appendMuted("\nCtrl+Enter 运行 · F5 调试 · F9 断点 · Esc 停止 · Ctrl+L 锁定参考栏\n");
         outputView.clearText();
-        outputView.appendMuted("运行后会在这里显示每个样例的标准输出。\n");
+        outputView.setEmptyHint("运行后会在这里显示每个样例的标准输出。");
     }
 
     private void installDocumentTracking() {

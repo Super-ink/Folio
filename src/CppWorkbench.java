@@ -19,6 +19,7 @@ public final class CppWorkbench {
                 MainFrame frame = new MainFrame(workspace);
                 frame.setExtendedState(frame.getExtendedState() | JFrame.MAXIMIZED_BOTH);
                 frame.showFrame();
+                DevSnapshot.install(frame);
             } catch (Throwable error) {
                 error.printStackTrace();
                 try {

@@ -8,10 +8,7 @@ import javax.swing.JTextPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.border.MatteBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.UndoableEditListener;
@@ -23,6 +20,8 @@ import javax.swing.text.Document;
 import javax.swing.text.DocumentFilter;
 import javax.swing.text.Element;
 import javax.swing.text.Highlighter;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import javax.swing.undo.UndoableEdit;
 import java.awt.BasicStroke;
@@ -68,6 +67,8 @@ import java.util.TreeSet;
 final class CodeEditor extends JPanel {
     private static final Color BORDER_COLOR = Theme.BORDER_SOFT;
     private static final Insets TEXT_INSETS = new Insets(8, 10, 8, 10);
+    /** 段落行距增量：0.25 表示行高比字高多四分之一，约 21px 一行。 */
+    private static final float LINE_SPACING_EXTRA = 0.25f;
     private static final int GUTTER_PAD_LEFT = 7;
     private static final int GUTTER_PAD_RIGHT = 11;
     private static final int MAX_BRACE_GUIDES = 500;
@@ -121,7 +122,7 @@ final class CodeEditor extends JPanel {
         this.showLineNumbers = showLineNumbers;
         setOpaque(true);
         setBackground(Theme.EDITOR_BG);
-        setBorder(new LineBorder(BORDER_COLOR, 1));
+        setBorder(new EmptyBorder(0, 0, 0, 0));
 
         area = new EditorPane();
         area.setContentType("text/plain");
@@ -136,6 +137,8 @@ final class CodeEditor extends JPanel {
 
         scroll = new JScrollPane(area);
         scroll.setBorder(null);
+        // 视口边框也要清：L&F 默认会给视图外围补一圈浅线。
+        scroll.setViewportBorder(new EmptyBorder(0, 0, 0, 0));
         scroll.setOpaque(true);
         scroll.getViewport().setOpaque(true);
         Theme.installScroll(scroll, Theme.EDITOR_BG);
@@ -162,6 +165,38 @@ final class CodeEditor extends JPanel {
         });
         installUndo();
         installEditingKeys();
+        applyLineSpacing();
+    }
+
+    /**
+     * 占位文字画在滚动面板的上层。
+     * 代码区不换行后，空文档的文本组件宽度只有十几像素，画在它自己身上会被裁成半个字。
+     */
+    @Override
+    protected void paintChildren(Graphics g) {
+        super.paintChildren(g);
+        if (placeholder == null || area.getDocument().getLength() != 0) {
+            return;
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            // 占位文字包含中文，必须用带中文字形的界面字体。
+            g2.setFont(Theme.ui(Font.PLAIN, 12));
+            FontMetrics fm = g2.getFontMetrics();
+            // 和光标同一位置（左上角），而不是居中：居中的空状态只留给只读的输出区。
+            Rectangle bounds = scroll.getBounds();
+            Insets insets = area.getInsets();
+            FontMetrics textMetrics = area.getFontMetrics(area.getFont());
+            // 往右让 3px：不然光标正好压在第一个字上，看着像糊了。
+            int x = bounds.x + insets.left + 3;
+            int y = bounds.y + insets.top + textMetrics.getAscent();
+            g2.setColor(Theme.alpha(Theme.MUTED, 205));
+            g2.drawString(placeholder, x, y);
+        } finally {
+            g2.dispose();
+        }
     }
 
     private void documentChanged() {
@@ -173,6 +208,8 @@ final class CodeEditor extends JPanel {
             }
             updateCaretStatus();
             area.revalidate();
+            // 占位文字画在本组件上，清空/写入内容时要跟着重画。
+            repaint();
         });
     }
 
@@ -309,11 +346,27 @@ final class CodeEditor extends JPanel {
         }
         try {
             area.setText(text);
+            applyLineSpacing();
         } finally {
             if (caret != null) {
                 area.setCaret(caret);
             }
         }
+    }
+
+    /** 行距放到 1.5 倍：长代码和中文注释都不挤在一起。 */
+    private void applyLineSpacing() {
+        SimpleAttributeSet spacing = new SimpleAttributeSet();
+        StyleConstants.setLineSpacing(spacing, LINE_SPACING_EXTRA);
+        // 直接改文档：setParagraphAttributes 依赖 caret，换文本时 caret 被临时摘掉了。
+        if (area.getDocument() instanceof StyledDocument styled) {
+            styled.setParagraphAttributes(0, styled.getLength(), spacing, false);
+        }
+    }
+
+    /** 实际行高（含行距），行号栏要和正文对齐就得按这个算。 */
+    private static int lineHeight(FontMetrics fm) {
+        return Math.max(1, Math.round(fm.getHeight() * (1f + LINE_SPACING_EXTRA)));
     }
 
     void setEditable(boolean editable) {
@@ -372,9 +425,7 @@ final class CodeEditor extends JPanel {
         caretStatus.setFont(Theme.ui(Font.PLAIN, 10));
         caretStatus.setForeground(Theme.FAINT);
         caretStatus.setOpaque(false);
-        caretStatus.setBorder(new CompoundBorder(
-                new MatteBorder(1, 0, 0, 0, Theme.BORDER_SOFT),
-                new EmptyBorder(3, 10, 4, 10)));
+        caretStatus.setBorder(new EmptyBorder(4, 10, 4, 10));
         add(caretStatus, BorderLayout.SOUTH);
         area.addCaretListener(e -> updateCaretStatus());
         updateCaretStatus();
@@ -819,15 +870,9 @@ final class CodeEditor extends JPanel {
                 g2.draw(new Rectangle2D.Double(x, y, width - 1, height - 1));
                 g2.dispose();
             };
-    private static final Color[] BRACE_GUIDE_COLORS = {
-            Theme.alpha(Theme.SYNTAX_TYPE, 165),
-            Theme.alpha(Theme.SYNTAX_KEYWORD, 165),
-            Theme.alpha(Theme.SYNTAX_FUNCTION, 165),
-            Theme.alpha(Theme.SYNTAX_NUMBER, 165)
-    };
-    private static final BasicStroke BRACE_GUIDE_STROKE = new BasicStroke(
-            1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f,
-            new float[]{3f, 3f}, 0f);
+    /** 缩进参考线：平时几乎看不见的灰线，光标所在的那一层亮一档。 */
+    private static final Color BRACE_GUIDE = new Color(0x2A3042);
+    private static final Color BRACE_GUIDE_ACTIVE = new Color(0x3E475E);
 
     private static final Highlighter.HighlightPainter DIAGNOSTIC_PAINTER =
             (g, p0, p1, bounds, component) -> {
@@ -885,13 +930,22 @@ final class CodeEditor extends JPanel {
                 int lastLine = Integer.MAX_VALUE;
                 if (clip != null) {
                     FontMetrics fm = component.getFontMetrics(component.getFont());
-                    int lineHeight = Math.max(1, fm.getHeight());
+                    int lineHeight = lineHeight(fm);
                     firstLine = Math.floorDiv(clip.y - TEXT_INSETS.top, lineHeight) - 1;
                     lastLine = Math.floorDiv(clip.y + clip.height - TEXT_INSETS.top,
                             lineHeight) + 1;
                 }
                 Graphics2D g2 = (Graphics2D) g.create();
-                g2.setStroke(BRACE_GUIDE_STROKE);
+                g2.setStroke(new BasicStroke(1f));
+                int caret = component.getCaretPosition();
+                BraceGuide current = null;
+                for (BraceGuide guide : braceGuides) {
+                    if (caret >= guide.openOffset && caret <= guide.closeOffset
+                            && (current == null || guide.closeOffset - guide.openOffset
+                            < current.closeOffset - current.openOffset)) {
+                        current = guide;
+                    }
+                }
                 for (BraceGuide guide : braceGuides) {
                     if (guide.closeLine < firstLine || guide.openLine > lastLine) {
                         continue;
@@ -913,8 +967,7 @@ final class CodeEditor extends JPanel {
                     if (y2 - y1 < 4) {
                         continue;
                     }
-                    g2.setColor(BRACE_GUIDE_COLORS[
-                            Math.floorMod(guide.depth, BRACE_GUIDE_COLORS.length)]);
+                    g2.setColor(guide.equals(current) ? BRACE_GUIDE_ACTIVE : BRACE_GUIDE);
                     g2.drawLine(x, y1, x, y2);
                 }
                 g2.dispose();
@@ -1373,40 +1426,15 @@ final class CodeEditor extends JPanel {
         }
     }
 
-    /** 支持占位文字、中文回退和“短行填满、长行横向滚动”的 JTextPane。 */
+    /** 支持占位文字和中文回退的 JTextPane。 */
     private final class EditorPane extends JTextPane {
+        /**
+         * 代码不做自动换行：长行横向滚动。
+         * 换行会把续行顶到行首、丢掉缩进，看注释时很容易误读成新语句。
+         */
         @Override
         public boolean getScrollableTracksViewportWidth() {
-            Component parent = getParent();
-            if (parent instanceof javax.swing.JViewport viewport) {
-                return preferredContentWidth() <= viewport.getWidth();
-            }
-            return super.getScrollableTracksViewportWidth();
-        }
-
-        /**
-         * 用字体度量估算最宽一行，而不是调用 getUI().getPreferredSize()。
-         * 后者会在 Swing 布局/滚动计算过程中再次触发文本视图布局，属于重入；
-         * 反复编辑/撤销后可能留下坏掉的换行缓存，表现为编辑区不再响应按键。
-         */
-        private int preferredContentWidth() {
-            FontMetrics metrics = getFontMetrics(getFont());
-            Insets insets = getInsets();
-            int width = 0;
-            Element root = getDocument().getDefaultRootElement();
-            for (int i = 0; i < root.getElementCount(); i++) {
-                Element line = root.getElement(i);
-                int length = line.getEndOffset() - line.getStartOffset();
-                if (length <= 0) {
-                    continue;
-                }
-                try {
-                    String text = getDocument().getText(line.getStartOffset(), length);
-                    width = Math.max(width, metrics.stringWidth(text));
-                } catch (BadLocationException ignored) {
-                }
-            }
-            return width + insets.left + insets.right;
+            return false;
         }
 
         @Override
@@ -1429,24 +1457,6 @@ final class CodeEditor extends JPanel {
             if (showLineNumbers) {
                 paintLineNumbers(g);
             }
-            if (getDocument().getLength() != 0 || placeholder == null) {
-                return;
-            }
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            // 占位文字包含中文，必须用带中文字形的界面字体，不能直接沿用 Consolas。
-            Font hintFont = Theme.ui(Font.PLAIN, 12);
-            g2.setFont(hintFont);
-            FontMetrics fm = g2.getFontMetrics();
-            Insets insets = getInsets();
-            int availableWidth = Math.max(0, getWidth() - insets.left - insets.right);
-            int availableHeight = Math.max(0, getHeight() - insets.top - insets.bottom);
-            int x = insets.left + Math.max(0, (availableWidth - fm.stringWidth(placeholder)) / 2);
-            int y = insets.top + Math.max(0, (availableHeight - fm.getHeight()) / 2) + fm.getAscent();
-            g2.setColor(Theme.alpha(Theme.MUTED, 205));
-            g2.drawString(placeholder, x, y);
-            g2.dispose();
         }
 
         /**
@@ -1469,30 +1479,51 @@ final class CodeEditor extends JPanel {
             g2.setColor(Theme.GUTTER_BG);
             g2.fillRect(left, 0, width, height);
 
-            Insets insets = getInsets();
             FontMetrics fm = g2.getFontMetrics();
-            int lineHeight = Math.max(1, fm.getHeight());
             int ascent = fm.getAscent();
-            int textTop = insets.top;
             int lines = lineCount(this);
 
             Rectangle clip = g2.getClipBounds();
             if (clip == null) {
                 clip = new Rectangle(0, 0, getWidth(), height);
             }
-            int first = Math.max(0, (clip.y - textTop) / lineHeight - 1);
-            int last = Math.min(lines - 1, (clip.y + clip.height - textTop) / lineHeight + 1);
+            Element root = getDocument().getDefaultRootElement();
+
+            // 行高不自己算：直接问文本视图。自己算的整数行高和实际浮点行高
+            // 每行差不到 1px，几十行后就错开一整行。
+            int anchorIndex = Math.max(0, Math.min(lines - 1, clip.y / Math.max(1, lineHeight(fm)) - 1));
+            int anchorTop = -1;
+            int lineBox = -1;
+            for (int i = anchorIndex; i < lines && anchorTop < 0; i++) {
+                try {
+                    Rectangle2D rect = modelToView2D(root.getElement(i).getStartOffset());
+                    if (rect != null) {
+                        anchorIndex = i;
+                        anchorTop = (int) Math.round(rect.getY());
+                        lineBox = (int) Math.round(rect.getHeight());
+                    }
+                } catch (BadLocationException ignored) {
+                }
+            }
+            if (anchorTop < 0 || lineBox <= 0) {
+                g2.dispose();
+                return;
+            }
+
+            int first = Math.max(0, anchorIndex - (anchorTop - clip.y + lineBox) / lineBox - 1);
+            int last = Math.min(lines - 1,
+                    anchorIndex + (clip.y + clip.height) / lineBox + 2);
 
             g2.setColor(Theme.FAINT);
             for (int i = first; i <= last; i++) {
                 String number = Integer.toString(i + 1);
                 int numberX = left + width - GUTTER_PAD_RIGHT - fm.stringWidth(number);
-                int baseline = textTop + i * lineHeight + ascent;
+                int top = anchorTop + (i - anchorIndex) * lineBox;
+                // 行距加在行下方，文字仍然贴着行盒顶部排，基线 = 行顶 + 上伸部。
+                int baseline = top + ascent;
                 g2.drawString(number, numberX, baseline);
             }
 
-            g2.setColor(Theme.BORDER_SOFT);
-            g2.drawLine(left + width - 1, 0, left + width - 1, height);
             g2.dispose();
         }
     }
