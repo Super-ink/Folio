@@ -433,6 +433,7 @@ final class MainFrame extends JFrame {
                 templateButton, lockHint, lockButton);
         card.add(header, BorderLayout.NORTH);
         card.add(UiComponents.cardBody(referenceEditor), BorderLayout.CENTER);
+        UiComponents.Selection.register(card, card);
         return card;
     }
 
@@ -442,6 +443,7 @@ final class MainFrame extends JFrame {
                 formatButton, checkButton, saveAsButton);
         card.add(header, BorderLayout.NORTH);
         card.add(UiComponents.cardBody(codeEditor), BorderLayout.CENTER);
+        UiComponents.Selection.register(card, card);
         return card;
     }
 
@@ -452,7 +454,11 @@ final class MainFrame extends JFrame {
                 stopButton, runButton);
         card.add(header, BorderLayout.NORTH);
 
-        JComponent debugSection = debugPanel;
+        // 调试区也包一层，好和样例、输出一样能被"点中"亮边。
+        UiComponents.Section debugSection = new UiComponents.Section(new BorderLayout());
+        debugSection.add(debugPanel, BorderLayout.CENTER);
+        UiComponents.Selection.register(debugSection, debugSection);
+
         UiComponents.Tab inputModeTab = new UiComponents.Tab("输入");
         UiComponents.Tab expectedModeTab = new UiComponents.Tab("预期输出");
         inputModeTab.setToolTipText("编辑每个样例的标准输入");
@@ -467,15 +473,17 @@ final class MainFrame extends JFrame {
         modeSwitch.add(inputModeTab);
         modeSwitch.add(expectedModeTab);
 
-        JPanel inputSection = buildRunSection(
+        UiComponents.Section inputSection = buildRunSection(
                 UiComponents.subHeader("样例", modeSwitch, addSampleButton, removeSampleButton,
                         clearSamplesButton),
                 samplePanel);
         JLabel outputHint = UiComponents.label("按样例显示",
                 Theme.ui(Font.PLAIN, 10), Theme.FAINT);
-        JPanel outputSection = buildRunSection(
+        UiComponents.Section outputSection = buildRunSection(
                 UiComponents.subHeader("输出", outputHint),
                 UiComponents.roundedSurface(wrapScroll(outputView)));
+        UiComponents.Selection.register(inputSection, inputSection);
+        UiComponents.Selection.register(outputSection, outputSection);
 
         debugSection.setMinimumSize(new Dimension(0, 125));
         inputSection.setMinimumSize(new Dimension(0, 140));
@@ -491,12 +499,14 @@ final class MainFrame extends JFrame {
         body.setBorder(new EmptyBorder(0, 10, 10, 10));
         body.add(debugSplit, BorderLayout.CENTER);
         card.add(body, BorderLayout.CENTER);
+        // 整张运行卡片也登记：点在标题栏或小节之间的空隙时亮整栏，
+        // 点进调试/样例/输出时由更深的那一层接管（就近原则）。
+        UiComponents.Selection.register(card, card);
         return card;
     }
 
-    private JPanel buildRunSection(JPanel header, JComponent content) {
-        JPanel section = new JPanel(new BorderLayout());
-        section.setOpaque(false);
+    private UiComponents.Section buildRunSection(JPanel header, JComponent content) {
+        UiComponents.Section section = new UiComponents.Section(new BorderLayout());
         section.add(header, BorderLayout.NORTH);
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);

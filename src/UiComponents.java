@@ -36,11 +36,21 @@ final class UiComponents {
     private static final int INNER_ARC = 9;
 
     /** 圆角深色卡片。 */
-    static final class Card extends JPanel {
+    static final class Card extends JPanel implements Selectable {
+        private boolean selected;
+
         Card(LayoutManager layout) {
             super(layout);
             setOpaque(false);
             setBorder(new EmptyBorder(0, 0, 0, 0));
+        }
+
+        @Override
+        public void setSelectedLook(boolean selected) {
+            if (this.selected != selected) {
+                this.selected = selected;
+                repaint();
+            }
         }
 
         @Override
@@ -53,7 +63,141 @@ final class UiComponents {
             g2.fillRoundRect(0, 0, w, h, ARC, ARC);
             g2.setColor(Theme.CARD_GLASS_BORDER);
             g2.drawRoundRect(0, 0, w - 1, h - 1, ARC, ARC);
+            if (selected) {
+                g2.setColor(Theme.ACCENT);
+                g2.setStroke(new java.awt.BasicStroke(1.6f));
+                g2.drawRoundRect(1, 1, w - 3, h - 3, ARC, ARC);
+            }
             g2.dispose();
+        }
+    }
+
+    /** 能被"点中"的面板：点进去亮一圈蓝边，同一时刻只有一个亮着。 */
+    interface Selectable {
+        void setSelectedLook(boolean selected);
+    }
+
+    /** 右栏里的小节（调试 / 样例 / 输出）用的容器，亮边比卡片细一档。 */
+    static final class Section extends JPanel implements Selectable {
+        private boolean selected;
+
+        Section(LayoutManager layout) {
+            super(layout);
+            setOpaque(false);
+        }
+
+        @Override
+        public void setSelectedLook(boolean selected) {
+            if (this.selected != selected) {
+                this.selected = selected;
+                repaint();
+            }
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            if (!selected) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(Theme.alpha(Theme.ACCENT, 210));
+            g2.setStroke(new java.awt.BasicStroke(1.4f));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, INNER_ARC, INNER_ARC);
+            g2.dispose();
+        }
+    }
+
+    /**
+     * 记住"当前选中的是哪一块"。
+     *
+     * 鼠标按到哪、焦点落在哪个控件，就从那里往上找最近一块登记过的区域，
+     * 把上一块灭掉、这一块点亮；没登记的地方（顶栏、标题栏）点了不改变选中。
+     */
+    static final class Selection {
+        private static final java.util.List<Component> roots = new java.util.ArrayList<>();
+        private static final java.util.List<Selectable> looks = new java.util.ArrayList<>();
+        private static Selectable current;
+        private static boolean installed;
+
+        private Selection() {
+        }
+
+        static void register(Component root, Selectable look) {
+            install();
+            roots.add(root);
+            looks.add(look);
+        }
+
+        private static void install() {
+            if (installed) {
+                return;
+            }
+            installed = true;
+            java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
+                if (!(event instanceof java.awt.event.MouseEvent mouse)
+                        || mouse.getID() != java.awt.event.MouseEvent.MOUSE_PRESSED
+                        || !(mouse.getSource() instanceof Component source)) {
+                    return;
+                }
+                javax.swing.JFrame frame = frameOf(source);
+                if (frame == null) {
+                    return;
+                }
+                // 按坐标找最深的那个组件再往上找区域：这样点标题栏、留白、
+                // 按钮旁边的空隙都算"点在这一块里"，和亮边的范围一致。
+                javax.swing.JRootPane root = frame.getRootPane();
+                // 用屏幕绝对坐标反算，别用相对坐标：事件源是窗口时相对坐标里
+                // 带着窗口边框的偏移，命中点会整体偏几个像素（点缝隙也会选中卡片）。
+                Component deep = null;
+                try {
+                    java.awt.Point screen = mouse.getLocationOnScreen();
+                    java.awt.Point point = new java.awt.Point(screen);
+                    javax.swing.SwingUtilities.convertPointFromScreen(point, root);
+                    deep = javax.swing.SwingUtilities.getDeepestComponentAt(
+                            root, point.x, point.y);
+                } catch (java.awt.IllegalComponentStateException ignored) {
+                    // 组件还不在屏幕上（极少见），当作没点中。
+                }
+                selectFrom(deep == null ? root : deep, frame);
+            }, java.awt.AWTEvent.MOUSE_EVENT_MASK);
+        }
+
+        private static javax.swing.JFrame frameOf(Component component) {
+            java.awt.Window window = component instanceof java.awt.Window w
+                    ? w : javax.swing.SwingUtilities.getWindowAncestor(component);
+            return window instanceof javax.swing.JFrame frame ? frame : null;
+        }
+
+        /** 从点到的组件往上找最近一块登记过的区域；找不到就清空选中。 */
+        private static void selectFrom(Component deep, javax.swing.JFrame frame) {
+            Component node = deep;
+            while (node != null) {
+                int index = roots.indexOf(node);
+                if (index >= 0) {
+                    setCurrent(looks.get(index));
+                    return;
+                }
+                if (node == frame) {
+                    break;
+                }
+                node = node.getParent();
+            }
+            setCurrent(null);
+        }
+
+        private static void setCurrent(Selectable next) {
+            if (next == current) {
+                return;
+            }
+            if (current != null) {
+                current.setSelectedLook(false);
+            }
+            current = next;
+            if (current != null) {
+                current.setSelectedLook(true);
+            }
         }
     }
 
