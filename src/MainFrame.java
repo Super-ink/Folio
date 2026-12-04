@@ -107,6 +107,8 @@ final class MainFrame extends JFrame {
         this.referenceLocked = data.referenceLocked;
 
         setTitle("Folio 纸");
+        // 首帧还没画内容时先铺深色，避免启动动画退场后闪一下白底。
+        setBackground(Theme.BG);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setMinimumSize(new Dimension(1080, 680));
         setSize(1440, 880);
