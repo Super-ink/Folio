@@ -66,7 +66,7 @@ final class DebugPanel extends JPanel {
     private DefaultTableModel variableTableModel;
     private JTable variableTable;
     private JTextArea variableDetail;
-    private JScrollPane variableDetailScroll;
+    private JComponent variableDetailScroll;
     private JLabel variableEmpty;
     private final DefaultListModel<String> breakpointRows = new DefaultListModel<>();
     private JList<String> breakpointList;
@@ -313,7 +313,7 @@ final class DebugPanel extends JPanel {
 
     private JTable buildVariableTable(DefaultTableModel model) {
         JTable table = new JTable(model);
-        table.setBackground(Theme.EDITOR_BG);
+        table.setOpaque(false);
         table.setForeground(Theme.TEXT_SOFT);
         table.setFont(Theme.mono(Font.PLAIN, 12));
         table.setRowHeight(22);
@@ -335,7 +335,7 @@ final class DebugPanel extends JPanel {
 
         JTableHeader header = table.getTableHeader();
         header.setReorderingAllowed(false);
-        header.setBackground(Theme.CARD_HEADER);
+        header.setOpaque(false);
         header.setForeground(Theme.MUTED);
         header.setFont(Theme.ui(Font.BOLD, 11));
         header.setPreferredSize(new Dimension(0, 24));
@@ -346,8 +346,7 @@ final class DebugPanel extends JPanel {
                                                            int row, int column) {
                 JLabel label = (JLabel) super.getTableCellRendererComponent(source, value,
                         selected, focused, row, column);
-                label.setOpaque(true);
-                label.setBackground(Theme.CARD_HEADER);
+                label.setOpaque(false);
                 label.setForeground(Theme.MUTED);
                 label.setFont(Theme.ui(Font.BOLD, 11));
                 label.setBorder(new EmptyBorder(0, 8, 0, 4));
@@ -357,12 +356,14 @@ final class DebugPanel extends JPanel {
         return table;
     }
 
-    private JScrollPane buildVariableScroll(JTable table) {
+    private JComponent buildVariableScroll(JTable table) {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        scroll.getViewport().setBackground(Theme.EDITOR_BG);
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
-        return scroll;
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
+        if (scroll.getColumnHeader() != null) {
+            scroll.getColumnHeader().setOpaque(false);
+        }
+        return UiComponents.roundedSurface(scroll);
     }
 
     private JComponent buildVariableTableCard() {
@@ -390,11 +391,11 @@ final class DebugPanel extends JPanel {
     private JComponent buildVariableDetail() {
         variableDetail = new JTextArea(2, 1);
         variableDetail.setEditable(false);
+        variableDetail.setOpaque(false);
         variableDetail.setLineWrap(true);
         variableDetail.setWrapStyleWord(false);
         // 值里可能有中文（string 变量），必须用带中文字形的界面字体。
         variableDetail.setFont(Theme.ui(Font.PLAIN, 11));
-        variableDetail.setBackground(Theme.EDITOR_BG);
         variableDetail.setForeground(Theme.MUTED);
         variableDetail.setCaretColor(Theme.ACCENT);
         variableDetail.setBorder(new EmptyBorder(4, 8, 4, 8));
@@ -402,11 +403,11 @@ final class DebugPanel extends JPanel {
 
         JScrollPane scroll = new JScrollPane(variableDetail);
         scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        scroll.getViewport().setBackground(Theme.EDITOR_BG);
         scroll.setPreferredSize(new Dimension(0, 62));
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
-        variableDetailScroll = scroll;
-        return scroll;
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
+        JComponent surface = UiComponents.roundedSurface(scroll);
+        variableDetailScroll = surface;
+        return surface;
     }
 
     private void updateVariableDetail() {
@@ -437,7 +438,7 @@ final class DebugPanel extends JPanel {
         body.setOpaque(false);
 
         breakpointList = new JList<>(breakpointRows);
-        breakpointList.setBackground(Theme.EDITOR_BG);
+        breakpointList.setOpaque(false);
         breakpointList.setForeground(Theme.TEXT_SOFT);
         breakpointList.setSelectionBackground(Theme.SELECTION);
         breakpointList.setSelectionForeground(Theme.TEXT);
@@ -449,12 +450,11 @@ final class DebugPanel extends JPanel {
 
         JScrollPane scroll = new JScrollPane(breakpointList);
         scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        scroll.getViewport().setBackground(Theme.EDITOR_BG);
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
 
         breakpointEmpty = buildEmptyLabel("还没有断点 · 在代码行按 F9 添加");
         breakpointHost.setOpaque(false);
-        breakpointHost.add(scroll, "list");
+        breakpointHost.add(UiComponents.roundedSurface(scroll), "list");
         breakpointHost.add(buildEmptyCard(breakpointEmpty), "empty");
 
         body.add(breakpointHost, BorderLayout.CENTER);
@@ -480,11 +480,11 @@ final class DebugPanel extends JPanel {
         return body;
     }
 
-    private JScrollPane buildLogScroll() {
+    private JComponent buildLogScroll() {
         JScrollPane scroll = new JScrollPane(logView);
         scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
-        return scroll;
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
+        return UiComponents.roundedSurface(scroll);
     }
 
     private void refreshBreakpoints() {
@@ -543,11 +543,10 @@ final class DebugPanel extends JPanel {
 
     private JComponent buildEmptyCard(JLabel label) {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setOpaque(true);
-        panel.setBackground(Theme.EDITOR_BG);
+        panel.setOpaque(false);
         panel.setBorder(new EmptyBorder(0, 0, 0, 0));
         panel.add(label);
-        return panel;
+        return UiComponents.roundedSurface(panel);
     }
 
     /** 表格单元格：值列用等宽字体，类型列弱化，悬停可看完整值。 */
@@ -560,8 +559,8 @@ final class DebugPanel extends JPanel {
                     selected, focused, row, column);
             String text = value == null ? "" : value.toString();
             boolean lineExpression = column == 0 && text.startsWith("• ");
-            label.setOpaque(true);
-            label.setBackground(selected ? Theme.SELECTION : Theme.EDITOR_BG);
+            label.setOpaque(selected);
+            label.setBackground(selected ? Theme.SELECTION : new Color(0, 0, 0, 0));
             label.setForeground(selected ? Theme.TEXT
                     : lineExpression ? Theme.GREEN
                     : column == 0 ? Theme.ACCENT_TEXT
@@ -582,8 +581,8 @@ final class DebugPanel extends JPanel {
                                                       boolean focused) {
             JLabel label = (JLabel) super.getListCellRendererComponent(list, value,
                     index, selected, focused);
-            label.setOpaque(true);
-            label.setBackground(selected ? Theme.SELECTION : Theme.EDITOR_BG);
+            label.setOpaque(selected);
+            label.setBackground(selected ? Theme.SELECTION : new Color(0, 0, 0, 0));
             label.setForeground(selected ? Theme.TEXT : Theme.RED);
             label.setFont(Theme.ui(Font.PLAIN, 12));
             label.setBorder(new EmptyBorder(3, 8, 3, 8));

@@ -62,7 +62,7 @@ final class SamplePanel extends JPanel {
         cardHost.setOpaque(false);
 
         add(tabStrip, BorderLayout.NORTH);
-        add(cardHost, BorderLayout.CENTER);
+        add(UiComponents.roundedSurface(cardHost), BorderLayout.CENTER);
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {

@@ -79,6 +79,7 @@ final class MainFrame extends JFrame {
     private final TemplateStore templates;
     private final SyntaxChecker syntaxChecker;
 
+    private AuroraPanel auroraRoot;
     private JSplitPane columnSplit;
     private JSplitPane editorRunSplit;
     private JSplitPane debugSplit;
@@ -338,10 +339,8 @@ final class MainFrame extends JFrame {
     }
 
     private JComponent buildRoot() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setOpaque(true);
-        root.setBackground(Theme.BG);
-        root.add(buildTopBar(), BorderLayout.NORTH);
+        auroraRoot = new AuroraPanel(new BorderLayout());
+        auroraRoot.add(buildTopBar(), BorderLayout.NORTH);
 
         JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);
@@ -361,14 +360,13 @@ final class MainFrame extends JFrame {
         columnSplit.setResizeWeight(0.32);
 
         content.add(columnSplit, BorderLayout.CENTER);
-        root.add(content, BorderLayout.CENTER);
-        return root;
+        auroraRoot.add(content, BorderLayout.CENTER);
+        return auroraRoot;
     }
 
     private JComponent buildTopBar() {
         JPanel bar = new JPanel(new BorderLayout());
-        bar.setOpaque(true);
-        bar.setBackground(Theme.BG);
+        bar.setOpaque(false);
         bar.setBorder(new EmptyBorder(9, 16, 9, 14));
 
         JPanel brand = new JPanel(new GridBagLayout());
@@ -475,7 +473,7 @@ final class MainFrame extends JFrame {
                 Theme.ui(Font.PLAIN, 10), Theme.FAINT);
         JPanel outputSection = buildRunSection(
                 UiComponents.subHeader("输出", outputHint),
-                wrapScroll(outputView));
+                UiComponents.roundedSurface(wrapScroll(outputView)));
 
         debugSection.setMinimumSize(new Dimension(0, 125));
         inputSection.setMinimumSize(new Dimension(0, 140));
@@ -509,7 +507,7 @@ final class MainFrame extends JFrame {
     private JScrollPane wrapScroll(JComponent view) {
         JScrollPane scroll = new JScrollPane(view);
         scroll.setBorder(new EmptyBorder(0, 0, 0, 0));
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
         return scroll;
     }
 

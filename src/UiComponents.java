@@ -47,8 +47,12 @@ final class UiComponents {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(Theme.CARD);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
+            int w = getWidth();
+            int h = getHeight();
+            g2.setColor(Theme.CARD_GLASS);
+            g2.fillRoundRect(0, 0, w, h, ARC, ARC);
+            g2.setColor(Theme.CARD_GLASS_BORDER);
+            g2.drawRoundRect(0, 0, w - 1, h - 1, ARC, ARC);
             g2.dispose();
         }
     }
@@ -342,21 +346,20 @@ final class UiComponents {
 
     static JSplitPane horizontalSplit(Component left, Component right) {
         JSplitPane pane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, true, left, right);
-        styleSplit(pane, Theme.BG, 10);
+        styleSplit(pane, 10);
         return pane;
     }
 
     static JSplitPane verticalSplit(Component top, Component bottom) {
         JSplitPane pane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, true, top, bottom);
-        styleSplit(pane, Theme.CARD, 10);
+        styleSplit(pane, 10);
         return pane;
     }
 
-    private static void styleSplit(JSplitPane pane, Color background, int dividerSize) {
+    private static void styleSplit(JSplitPane pane, int dividerSize) {
         final int orientation = pane.getOrientation();
         pane.setBorder(null);
-        pane.setOpaque(true);
-        pane.setBackground(background);
+        pane.setOpaque(false);
         pane.setDividerSize(dividerSize);
         pane.setContinuousLayout(true);
         pane.setUI(new BasicSplitPaneUI() {
@@ -366,11 +369,9 @@ final class UiComponents {
                     @Override
                     public void paint(Graphics g) {
                         Graphics2D g2 = (Graphics2D) g.create();
-                        g2.setColor(background);
-                        g2.fillRect(0, 0, getWidth(), getHeight());
                         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                                 RenderingHints.VALUE_ANTIALIAS_ON);
-                        g2.setColor(Theme.BORDER_SOFT);
+                        g2.setColor(Theme.alpha(Color.WHITE, 26));
                         if (orientation == JSplitPane.HORIZONTAL_SPLIT) {
                             int x = getWidth() / 2;
                             g2.fillRoundRect(x - 1, getHeight() / 2 - 12, 2, 24, 2, 2);
@@ -437,18 +438,24 @@ final class UiComponents {
     static JPanel cardBody(JComponent content) {
         JPanel body = transparentPanel(new BorderLayout());
         body.setBorder(new EmptyBorder(0, 10, 10, 10));
-        body.add(new RoundedClip(content, Theme.EDITOR_BG, INNER_ARC), BorderLayout.CENTER);
+        body.add(roundedSurface(content), BorderLayout.CENTER);
         return body;
     }
 
-    /** 把编辑区裁成圆角，避免方块直角顶破卡片的圆角。 */
+    static JPanel roundedSurface(JComponent content) {
+        return new RoundedClip(content, Theme.EDITOR_GLASS, Theme.EDITOR_GLASS_BORDER, INNER_ARC);
+    }
+
+    /** 把编辑区/输出区裁成半透明圆角玻璃面板，避免方块直角顶破卡片圆角。 */
     private static final class RoundedClip extends JPanel {
         private final Color fill;
+        private final Color border;
         private final int arc;
 
-        RoundedClip(JComponent content, Color fill, int arc) {
+        RoundedClip(JComponent content, Color fill, Color border, int arc) {
             super(new BorderLayout());
             this.fill = fill;
+            this.border = border;
             this.arc = arc;
             setOpaque(false);
             setBorder(new EmptyBorder(1, 1, 1, 1));
@@ -460,8 +467,14 @@ final class UiComponents {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
             g2.setColor(fill);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
+            g2.fillRoundRect(0, 0, w, h, arc, arc);
+            if (border != null && border.getAlpha() > 0) {
+                g2.setColor(border);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
+            }
             g2.dispose();
         }
 

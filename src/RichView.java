@@ -26,8 +26,7 @@ final class RichView extends JTextPane {
 
     RichView() {
         setEditable(false);
-        setOpaque(true);
-        setBackground(Theme.EDITOR_BG);
+        setOpaque(false);
         setForeground(Theme.TEXT_SOFT);
         setFont(Theme.mono(Font.PLAIN, 13));
         setCaretColor(Theme.TEXT);

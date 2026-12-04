@@ -30,9 +30,14 @@ final class Theme {
     // 深色配色：三层明度（窗口 < 卡片 < 编辑区），取自 Midnight 那套。
     static final Color BG = new Color(0x0F1117);
     static final Color CARD = new Color(0x151821);
+    static final Color CARD_GLASS = new Color(17, 21, 31, 180);
+    static final Color CARD_GLASS_BORDER = new Color(165, 195, 255, 26);
     static final Color CARD_HEADER = new Color(0x1A1E2A);
     static final Color EDITOR_BG = new Color(0x1A1E2A);
+    static final Color EDITOR_GLASS = new Color(21, 25, 38, 224);
+    static final Color EDITOR_GLASS_BORDER = new Color(145, 175, 235, 18);
     static final Color GUTTER_BG = new Color(0x171B26);
+    static final Color GUTTER_GLASS = new Color(18, 22, 34, 150);
     static final Color BORDER = new Color(0x262B3A);
     // 面板内部的分隔线：几乎和卡片底色一致，只留结构不留"白线"。
     static final Color BORDER_SOFT = new Color(0x1C2130);
@@ -166,12 +171,22 @@ final class Theme {
         UIManager.put("Button.font", ui(Font.PLAIN, 12));
     }
 
-    /** 为滚动面板换上细的深色滚动条。 */
+    /** 为滚动面板换上细的深色滚动条。传入全透明 trackColor 时同步启用透明视口。 */
     static void installScroll(JScrollPane scrollPane, Color trackColor) {
-        scrollPane.getViewport().setBackground(trackColor);
-        scrollPane.setBackground(trackColor);
+        boolean transparent = trackColor.getAlpha() < 255;
+        scrollPane.setOpaque(!transparent);
+        scrollPane.getViewport().setOpaque(!transparent);
+        if (transparent) {
+            scrollPane.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
+        } else {
+            scrollPane.getViewport().setBackground(trackColor);
+            scrollPane.setBackground(trackColor);
+        }
 
         JScrollBar vertical = scrollPane.getVerticalScrollBar();
+        // 透明模式下滚动条自己不画底，也不能让 L&F 的浅色默认背景透出来。
+        vertical.setOpaque(!transparent);
+        scrollPane.getHorizontalScrollBar().setOpaque(!transparent);
         ThinScrollBarUI verticalUi = new ThinScrollBarUI(trackColor);
         vertical.setUI(verticalUi);
         vertical.setPreferredSize(new Dimension(11, 0));
@@ -259,8 +274,10 @@ final class Theme {
 
         @Override
         protected void paintTrack(Graphics g, JComponent c, Rectangle trackBounds) {
-            g.setColor(trackColor);
-            g.fillRect(trackBounds.x, trackBounds.y, trackBounds.width, trackBounds.height);
+            if (trackColor.getAlpha() > 0) {
+                g.setColor(trackColor);
+                g.fillRect(trackBounds.x, trackBounds.y, trackBounds.width, trackBounds.height);
+            }
         }
 
         @Override

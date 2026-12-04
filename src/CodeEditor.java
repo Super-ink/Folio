@@ -120,28 +120,24 @@ final class CodeEditor extends JPanel {
         super(new BorderLayout());
         this.placeholder = placeholder;
         this.showLineNumbers = showLineNumbers;
-        setOpaque(true);
-        setBackground(Theme.EDITOR_BG);
+        setOpaque(false);
         setBorder(new EmptyBorder(0, 0, 0, 0));
 
         area = new EditorPane();
         area.setContentType("text/plain");
         area.setFont(Theme.mono(Font.PLAIN, fontSize));
-        area.setBackground(Theme.EDITOR_BG);
         area.setForeground(Theme.TEXT_SOFT);
         area.setCaretColor(Theme.ACCENT);
         area.setSelectionColor(Theme.SELECTION);
         area.setSelectedTextColor(Theme.TEXT);
-        area.setOpaque(true);
+        area.setOpaque(false);
         area.setBorder(new EmptyBorder(TEXT_INSETS));
 
         scroll = new JScrollPane(area);
         scroll.setBorder(null);
         // 视口边框也要清：L&F 默认会给视图外围补一圈浅线。
         scroll.setViewportBorder(new EmptyBorder(0, 0, 0, 0));
-        scroll.setOpaque(true);
-        scroll.getViewport().setOpaque(true);
-        Theme.installScroll(scroll, Theme.EDITOR_BG);
+        Theme.installScroll(scroll, new Color(0, 0, 0, 0));
 
         add(scroll, BorderLayout.CENTER);
         updateGutterWidth();
@@ -1476,7 +1472,7 @@ final class CodeEditor extends JPanel {
             int left = viewport == null ? 0 : viewport.getViewPosition().x;
             int width = gutterWidth;
             int height = getHeight();
-            g2.setColor(Theme.GUTTER_BG);
+            g2.setColor(Theme.GUTTER_GLASS);
             g2.fillRect(left, 0, width, height);
 
             FontMetrics fm = g2.getFontMetrics();
