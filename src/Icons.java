@@ -5,7 +5,9 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.LinearGradientPaint;
 import java.awt.RenderingHints;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
@@ -218,46 +220,18 @@ final class Icons {
         });
     }
 
-    /** 应用标志：与界面同色系的蓝色渐变圆角块，深蓝代码括号与运行三角。 */
+    /** 应用标志：自由轮廓的四面折纸飞页（青绿 × 天蓝 × 深靛 × 珊瑚橙撞色渐变）。 */
     static Icon appMark(int size) {
         return new Icon() {
             @Override
             public void paintIcon(java.awt.Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
                 g2.translate(x, y);
-                float scale = size / 32f;
-                g2.scale(scale, scale);
-
-                // 与 Theme.ACCENT 同色系，无外框、无深色内面板
-                g2.setPaint(new GradientPaint(0, 0, new Color(0x8DB5FF),
-                        32, 32, new Color(0x4D7EF0)));
-                g2.fillRoundRect(0, 0, 32, 32, 9, 9);
-
-                // 深蓝色代码括号
-                g2.setColor(new Color(0x0D1F3D));
-                g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND,
-                        BasicStroke.JOIN_ROUND));
-                Path2D left = new Path2D.Double();
-                left.moveTo(9.0, 9.8);
-                left.lineTo(5.4, 16.0);
-                left.lineTo(9.0, 22.2);
-                g2.draw(left);
-                Path2D right = new Path2D.Double();
-                right.moveTo(23.0, 9.8);
-                right.lineTo(26.6, 16.0);
-                right.lineTo(23.0, 22.2);
-                g2.draw(right);
-
-                // 运行三角也用同一深蓝色
-                Path2D play = new Path2D.Double();
-                play.moveTo(12.1, 9.6);
-                play.lineTo(21.6, 16.0);
-                play.lineTo(12.1, 22.4);
-                play.closePath();
-                g2.fill(play);
-
+                g2.scale(size / 100.0, size / 100.0);
+                paintAppMarkVector(g2);
                 g2.dispose();
             }
 
@@ -274,11 +248,140 @@ final class Icons {
     }
 
     static java.awt.image.BufferedImage appImage(int size) {
-        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(
-                size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
-        appMark(size).paintIcon(null, g, 0, 0);
+        // 4x 超采样并渐进缩放到目标尺寸，保证 16/24/32px 小图边缘丝滑清晰
+        int ss = Math.max(size * 4, 256);
+        java.awt.image.BufferedImage hi = new java.awt.image.BufferedImage(
+                ss, ss, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = hi.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.scale(ss / 100.0, ss / 100.0);
+        paintAppMarkVector(g);
         g.dispose();
-        return image;
+
+        if (ss == size) {
+            return hi;
+        }
+        java.awt.image.BufferedImage cur = hi;
+        int cw = ss;
+        while (cw / 2 >= size && cw > size * 2) {
+            int nw = cw / 2;
+            cur = scaleImage(cur, nw, nw);
+            cw = nw;
+        }
+        return scaleImage(cur, size, size);
+    }
+
+    private static java.awt.image.BufferedImage scaleImage(
+            java.awt.image.BufferedImage src, int w, int h) {
+        java.awt.image.BufferedImage dst = new java.awt.image.BufferedImage(
+                w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = dst.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(src, 0, 0, w, h, null);
+        g.dispose();
+        return dst;
+    }
+
+    private static void paintAppMarkVector(Graphics2D g) {
+        // 画家算法叠层：底层折面略微内收于上层折面之下，避免任何缩放倍率下接缝露底。
+        // 1. 中央高脊折面（天蓝 -> 钴蓝 -> 靛紫）
+        Path2D spine = roundedPolygon(new double[][]{
+                {39.2, 12.6},
+                {64.5, 24.5},
+                {46.2, 86.2},
+                {42.0, 44.0}
+        }, 3.4);
+        g.setPaint(new LinearGradientPaint(38f, 12f, 58f, 84f,
+                new float[]{0f, 0.52f, 1f},
+                new Color[]{new Color(0x9AE0FF), new Color(0x5E8EFF), new Color(0x5A54E8)}));
+        g.fill(spine);
+
+        // 2. 左下底折面（深皇家蓝 -> 深靛紫）
+        Path2D lowFold = roundedPolygon(new double[][]{
+                {10.5, 55.5},
+                {46.5, 42.5},
+                {46.5, 87.5},
+                {23.0, 77.5}
+        }, 3.5);
+        g.setPaint(new LinearGradientPaint(12f, 55f, 46f, 88f,
+                new float[]{0f, 1f},
+                new Color[]{new Color(0x2E54B5), new Color(0x5548E8)}));
+        g.fill(lowFold);
+
+        // 3. 左上飞翼（电光青 -> 薄荷翡翠）
+        Path2D leftWing = roundedPolygon(new double[][]{
+                {10.5, 55.5},
+                {38.5, 11.5},
+                {50.5, 41.5}
+        }, 3.6);
+        g.setPaint(new LinearGradientPaint(12f, 55f, 44f, 14f,
+                new float[]{0f, 0.55f, 1f},
+                new Color[]{new Color(0x1FD4F0), new Color(0x38E4C8), new Color(0x7CF0C2)}));
+        g.fill(leftWing);
+
+        // 右翼投射到中央折脊上的柔和折影
+        Path2D wingShadow = new Path2D.Double();
+        wingShadow.moveTo(46.5, 44.0);
+        wingShadow.lineTo(59.0, 41.0);
+        wingShadow.lineTo(53.0, 66.5);
+        wingShadow.lineTo(46.5, 64.5);
+        wingShadow.closePath();
+        g.setPaint(new LinearGradientPaint(46.5f, 44f, 54f, 66f,
+                new float[]{0f, 1f},
+                new Color[]{new Color(14, 18, 42, 85), new Color(14, 18, 42, 0)}));
+        g.fill(wingShadow);
+
+        // 4. 右前展翼（珊瑚粉 -> 蜜桃橙 -> 暖琥珀）
+        Path2D rightWing = roundedPolygon(new double[][]{
+                {46.5, 44.0},
+                {90.0, 32.0},
+                {70.0, 69.5},
+                {46.5, 63.0}
+        }, 4.0);
+        g.setPaint(new LinearGradientPaint(46.5f, 45f, 89f, 50f,
+                new float[]{0f, 0.52f, 1f},
+                new Color[]{new Color(0xFF6B8B), new Color(0xFF8F6B), new Color(0xFFC45E)}));
+        g.fill(rightWing);
+
+        // 主折痕微弱高光，增强折纸立体感
+        g.setStroke(new BasicStroke(1.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(255, 255, 255, 100));
+        g.draw(new Line2D.Double(38.9, 13.6, 48.2, 39.2));
+        g.setColor(new Color(255, 245, 225, 75));
+        g.draw(new Line2D.Double(48.5, 44.3, 87.5, 33.2));
+    }
+
+    private static Path2D roundedPolygon(double[][] pts, double radius) {
+        Path2D path = new Path2D.Double();
+        int n = pts.length;
+        for (int i = 0; i < n; i++) {
+            double[] prev = pts[(i - 1 + n) % n];
+            double[] curr = pts[i];
+            double[] next = pts[(i + 1) % n];
+            double dx1 = prev[0] - curr[0];
+            double dy1 = prev[1] - curr[1];
+            double len1 = Math.hypot(dx1, dy1);
+            double dx2 = next[0] - curr[0];
+            double dy2 = next[1] - curr[1];
+            double len2 = Math.hypot(dx2, dy2);
+            double r1 = Math.min(radius, len1 * 0.42);
+            double r2 = Math.min(radius, len2 * 0.42);
+            double x1 = curr[0] + dx1 / len1 * r1;
+            double y1 = curr[1] + dy1 / len1 * r1;
+            double x2 = curr[0] + dx2 / len2 * r2;
+            double y2 = curr[1] + dy2 / len2 * r2;
+            if (i == 0) {
+                path.moveTo(x1, y1);
+            } else {
+                path.lineTo(x1, y1);
+            }
+            path.quadTo(curr[0], curr[1], x2, y2);
+        }
+        path.closePath();
+        return path;
     }
 }

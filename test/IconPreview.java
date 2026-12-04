@@ -4,9 +4,14 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 /** 开发期用：生成多尺寸图标预览和 ICO 素材。 */
 public final class IconPreview {
@@ -44,8 +49,54 @@ public final class IconPreview {
         }
         g.dispose();
         ImageIO.write(sheet, "png", new File("build/icon-preview.png"));
+        writeIco(sizes, new File("app.ico"));
         System.setProperty("java.awt.headless", "true");
-        System.out.println("icon previews written");
+        System.out.println("icon previews and app.ico written");
         System.exit(0);
+    }
+
+    private static void writeIco(int[] sizes, File outFile) throws Exception {
+        List<byte[]> frames = new ArrayList<>(sizes.length);
+        for (int size : sizes) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(Icons.appImage(size), "png", baos);
+            frames.add(baos.toByteArray());
+        }
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(outFile))) {
+            // ICO header (little-endian)
+            writeShortLE(out, 0);
+            writeShortLE(out, 1);
+            writeShortLE(out, sizes.length);
+
+            int offset = 6 + 16 * sizes.length;
+            for (int i = 0; i < sizes.length; i++) {
+                int sz = sizes[i] >= 256 ? 0 : sizes[i];
+                byte[] data = frames.get(i);
+                out.writeByte(sz);
+                out.writeByte(sz);
+                out.writeByte(0);
+                out.writeByte(0);
+                writeShortLE(out, 1);
+                writeShortLE(out, 32);
+                writeIntLE(out, data.length);
+                writeIntLE(out, offset);
+                offset += data.length;
+            }
+            for (byte[] data : frames) {
+                out.write(data);
+            }
+        }
+    }
+
+    private static void writeShortLE(DataOutputStream out, int v) throws Exception {
+        out.writeByte(v & 0xFF);
+        out.writeByte((v >>> 8) & 0xFF);
+    }
+
+    private static void writeIntLE(DataOutputStream out, int v) throws Exception {
+        out.writeByte(v & 0xFF);
+        out.writeByte((v >>> 8) & 0xFF);
+        out.writeByte((v >>> 16) & 0xFF);
+        out.writeByte((v >>> 24) & 0xFF);
     }
 }
