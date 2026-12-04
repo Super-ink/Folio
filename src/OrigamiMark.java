@@ -24,6 +24,8 @@ final class OrigamiMark {
     /** 描线与填充各占一个面时长的比例。 */
     private static final float STROKE_SHARE = 0.62f;
     private static final float STROKE_WIDTH = 0.5f;
+    /** 补缝时把面放大的比例。 */
+    private static final float SEAM_EXPAND = 1.012f;
 
     private OrigamiMark() {
     }
@@ -54,21 +56,37 @@ final class OrigamiMark {
                     RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,
                     RenderingHints.VALUE_STROKE_PURE);
-            g2.setStroke(new BasicStroke(STROKE_WIDTH, BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND));
+            BasicStroke outlineStroke = new BasicStroke(STROKE_WIDTH,
+                    BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+            BasicStroke seamStroke = new BasicStroke(0.7f,
+                    BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 
             for (Facet facet : facets) {
-                // 描线：沿着轮廓走一遍
-                if (drawn > 0f) {
-                    g2.setComposite(composite(alpha * 0.85f));
+                // 描线：沿着轮廓走一遍。颜色铺上去之后线条逐渐退场，
+                // 不然画完会留一圈白边，看着发硬。
+                float strokeAlpha = alpha * 0.85f * (1f - filled);
+                if (drawn > 0f && strokeAlpha > 0.01f) {
+                    g2.setComposite(composite(strokeAlpha));
+                    g2.setStroke(outlineStroke);
                     g2.setColor(hex(0xF2F7FF));
                     strokePartial(g2, facet, drawn);
                 }
-                // 填充：描线过半后跟上
+                // 填充：描线过半后跟上。填完再沿着边描一圈同色，
+                // 把相邻面之间那条抗锯齿留下的发丝缝补上。
                 if (filled > 0f) {
                     g2.setComposite(composite(alpha * filled));
                     g2.setPaint(facet.paint());
                     g2.fill(facet.path());
+                    if (filled > 0.6f) {
+                        // 补缝：把同一个面放大千分之几再填一次。
+                        // 用同色描边会在边上留一圈亮边，放大填充不会。
+                        java.awt.geom.AffineTransform old = g2.getTransform();
+                        g2.translate(50, 50);
+                        g2.scale(SEAM_EXPAND, SEAM_EXPAND);
+                        g2.translate(-50, -50);
+                        g2.fill(facet.path());
+                        g2.setTransform(old);
+                    }
                 }
             }
 
@@ -76,9 +94,9 @@ final class OrigamiMark {
             float lines = Math.max(0f, (p - 0.86f) / 0.14f);
             if (lines > 0f) {
                 g2.setComposite(composite(alpha * lines));
-                g2.setColor(new Color(1f, 1f, 1f, 0.39f));
+                g2.setColor(new Color(1f, 1f, 1f, 0.24f));
                 g2.draw(highlights[0]);
-                g2.setColor(new Color(1f, 0.96f, 0.88f, 0.29f));
+                g2.setColor(new Color(1f, 0.96f, 0.88f, 0.20f));
                 g2.draw(highlights[1]);
             }
         } finally {
